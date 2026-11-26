@@ -8,6 +8,13 @@
 #  <GITHUB_READ_KEY> = GitHub token with only the "read:packages" permission:
 #    https://github.com/settings/tokens/new?scopes=read:packages&description=sell-bot%20server
 #
+#  Or, without opening a console: paste this as the server's "User data" / "Cloud-init" /
+#  "Startup script" when creating it (choose your own setup code), then open http://SERVER-IP
+#  after ~10 minutes:
+#    #!/bin/bash
+#    export SELLBOT_SETUP_CODE=choose-a-long-code
+#    curl -fsSL https://raw.githubusercontent.com/nabimo/sell-bot-installer/main/install.sh | bash -s -- <GITHUB_READ_KEY>
+#
 #  Safe to run again: existing settings and data in /opt/sellbot are kept.
 # ═══════════════════════════════════════════════════════════════════════════
 set -euo pipefail
@@ -66,7 +73,10 @@ done
 rand() { openssl rand -hex "$1"; }
 if [ ! -f .env ]; then
   say "Generating passwords and keys..."
-  SETUP_CODE="$(rand 3)-$(rand 3)-$(rand 3)"
+  # A code can be chosen in advance (needed when the command runs as the provider's "user data",
+  # where nobody sees this output): SELLBOT_SETUP_CODE=... in front of the command.
+  SETUP_CODE="${SELLBOT_SETUP_CODE:-$(rand 3)-$(rand 3)-$(rand 3)}"
+  [ ${#SETUP_CODE} -ge 8 ] || fail "SELLBOT_SETUP_CODE must be at least 8 characters."
   umask 077
   cat > .env <<EOF
 # Managed by the sell-bot panel. Keep a copy of SECRETS_KEY and POSTGRES_PASSWORD somewhere safe.
